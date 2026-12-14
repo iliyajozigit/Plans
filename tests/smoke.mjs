@@ -49,12 +49,9 @@ try {
   check('habit deleted', await page.locator('.habit-item').count() === habitsBefore);
 
   await page.goto(`${BASE}#settings`, { waitUntil: 'networkidle' });
-  await page.fill('#plus-water-target', '10');
-  await page.click('#plus-water-form button');
-  check('water target saved', (await readState(page)).settings?.waterTarget === 10);
-  await page.fill('#plus-water-target', '99');
-  await page.click('#plus-water-form button');
-  check('out-of-range water target rejected', (await readState(page)).settings?.waterTarget === 10);
+  await page.click('#plus-theme');
+  check('theme toggle persists', (await readState(page)).settings?.theme === 'dark');
+  check('water tracker is fully removed', await page.locator('.water-panel, #water-add, #plus-water-form').count() === 0);
 
   await page.goto(`${BASE}#profile`, { waitUntil: 'networkidle' });
   await page.evaluate(() => { const st = JSON.parse(localStorage.getItem('myLifeState')); st.gems = 500; localStorage.setItem('myLifeState', JSON.stringify(st)); });
@@ -83,6 +80,7 @@ try {
   check('active nav link is marked as current page', await page.locator('.nav-item[aria-current="page"]').count() === 1);
   check('filter buttons expose pressed state', await page.locator('.filter-btn[aria-pressed="true"]').count() === 1);
   check('skip link targets the main landmark', await page.locator('#app-main').count() === 1);
+  check('active navigation keeps aria-current in sync', await page.locator('.nav-item[aria-current="page"]').count() === 1);
   await page.goto(`${BASE}#profile`, { waitUntil: 'networkidle' });
   await page.locator('[data-profile-tab=character]').focus();
   await page.keyboard.press('ArrowRight');
@@ -90,7 +88,7 @@ try {
   check('no uncaught page errors in these flows', errors.length === 0, errors.join(' | '));
 
   await page.reload({ waitUntil: 'networkidle' });
-  check('state persists across reload', (await readState(page)).settings?.waterTarget === 10);
+  check('state persists across reload', (await readState(page)).settings?.theme === 'dark');
   await page.close();
 } finally {
   await browser.close();
