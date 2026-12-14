@@ -1,3 +1,4 @@
+import { registerSW } from 'virtual:pwa-register';
 
 import './style.css';
 import './smart.js';
@@ -1639,6 +1640,8 @@ render();
 
 // Keep signed-in devices in step: pull on load, when the tab returns, and when the connection comes back
 if (sync.token) pullState();
+// Installed app: keep the offline shell fresh; the new version applies on the next visit
+if ('serviceWorker' in navigator) registerSW({ immediate: true });
 window.addEventListener('online', () => { if (sync.token) (isDirty() ? pushState() : pullState()); });
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && sync.token && !isDirty() && Date.now() - lastPull > 60000) pullState();
