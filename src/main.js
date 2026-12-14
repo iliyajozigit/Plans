@@ -20,11 +20,9 @@ const defaultState = {
   habits: [
     { id: 1, title: 'Read and learn', icon: '📚', done: false },
     { id: 2, title: 'Exercise and move', icon: '🏃', done: false },
-    { id: 3, title: 'Drink water', icon: '💧', done: false },
     { id: 4, title: 'Plan your day', icon: '📝', done: false }
   ],
   xp: 0,
-  water: 0,
   notes: '',
   earned: [],
   focusSessions: 0,
@@ -34,7 +32,6 @@ const defaultState = {
 };
 
 
-const waterTarget = () => state.settings?.waterTarget || 8;
 const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const isDateKey = value => {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -100,17 +97,17 @@ function normalizeState(raw) {
   next.journal = isRecord(source.journal)
     ? Object.fromEntries(Object.entries(source.journal).filter(([, value]) => typeof value === 'string'))
     : {};
-  next.settings = { theme: 'light', waterTarget: 8, ...(isRecord(source.settings) ? source.settings : {}) };
+  next.settings = { theme: 'light', ...(isRecord(source.settings) ? source.settings : {}) };
   next.settings.theme = next.settings.theme === 'dark' ? 'dark' : 'light';
-  next.settings.waterTarget = Math.round(asNumber(next.settings.waterTarget, 8, 24)) || 8;
+  delete next.settings.waterTarget;
 
   next.date = isDateKey(source.date) ? source.date : today();
   next.createdAt = isDateKey(source.createdAt) ? source.createdAt : today();
   next.lastActiveDate = isDateKey(source.lastActiveDate) ? source.lastActiveDate : null;
-  next.waterRewardDate = isDateKey(source.waterRewardDate) ? source.waterRewardDate : null;
+  delete next.waterRewardDate;
   next.xp = asNumber(source.xp);
   next.gems = asNumber(source.gems, 120);
-  next.water = Math.round(asNumber(source.water, 0, 24));
+  delete next.water;
   next.focusSessions = Math.round(asNumber(source.focusSessions));
   next.streak = Math.round(asNumber(source.streak));
   next.longestStreak = Math.round(asNumber(source.longestStreak));
@@ -130,7 +127,6 @@ function resetDailyData() {
   state.date = today();
   state.tasks = [];
   state.habits = state.habits.map(h => ({ ...h, done: false }));
-  state.water = 0;
 }
 
 if (state.date !== today()) resetDailyData();
@@ -140,7 +136,6 @@ const badges = [
   { id: 'task-master', title: 'Task master', description: 'Finish 10 tasks', icon: '🎯', color: 'blue', target: 10, type: 'tasks' },
   { id: 'habit-starter', title: 'Habit starter', description: 'Complete your first habit', icon: '🌱', color: 'green', target: 1, type: 'habits' },
   { id: 'habit-master', title: 'Habit architect', description: 'Complete 4 habits in one day', icon: '🌳', color: 'emerald', target: 4, type: 'dailyHabits' },
-  { id: 'water-lover', title: 'Health droplets', description: 'Log 8 glasses of water', icon: '💎', color: 'cyan', target: 8, type: 'water' },
   { id: 'focus-master', title: 'Focus master', description: 'Complete 5 focus sessions', icon: '⏱️', color: 'orange', target: 5, type: 'focus' },
   { id: 'xp-collector', title: 'XP hunter', description: 'Earn 100 XP', icon: '⭐', color: 'gold', target: 100, type: 'xp' },
   { id: 'legend', title: 'Mylo Legend', description: 'Reach 500 XP', icon: '👑', color: 'pink', target: 500, type: 'xp' }
@@ -416,8 +411,6 @@ function getProgress(type) {
       return state.totalHabitsCompleted;
     case 'dailyHabits':
       return state.habits.filter(h => h.done).length;
-    case 'water':
-      return state.water;
     case 'focus':
       return state.focusSessions;
     case 'xp':
@@ -679,14 +672,6 @@ function render() {
             </div>
           </div>
 
-          <div class="stat-card">
-            <div class="stat-icon cyan">💧</div>
-            <span>Water logged</span>
-            <strong>${state.water}<small> / ${waterTarget()} glasses</small></strong>
-            <div class="stat-progress">
-              <div style="width:${Math.min(state.water / waterTarget() * 100, 100)}%"></div>
-            </div>
-          </div>
         </section>
 
 
@@ -901,31 +886,6 @@ function render() {
             </small>
           </div>
 
-          <div class="panel water-panel">
-            <div class="section-heading">
-              <div>
-                <span class="eyebrow">STAY HYDRATED</span>
-                <h2>Water tracker</h2>
-              </div>
-              <span class="water-icon">💧</span>
-            </div>
-
-            <div class="water-number">
-              ${state.water}<small> / ${waterTarget()}</small>
-            </div>
-
-            <p>Glasses of water today</p>
-
-            <div class="water-glasses">
-              ${Array.from({ length: waterTarget() }, (_, i) => `
-                <span class="${i < state.water ? 'filled' : ''}">💧</span>
-              `).join('')}
-            </div>
-
-            <button class="primary-button water-add" id="water-add">
-              + Log a glass
-            </button>
-          </div>
         </section>
 
         </section>
@@ -958,12 +918,17 @@ function bindEvents() {
     link.addEventListener('click', event => {
       event.preventDefault();
       activeView = link.dataset.view;
-      document.querySelectorAll('[data-view]').forEach(item => item.classList.toggle('active', item.classList.contains('nav-item') && item.dataset.view === activeView));
+      document.querySelectorAll('.nav-item').forEach(item => {
+        const current = item.dataset.view === activeView;
+        item.classList.toggle('active', current);
+        if (current) item.setAttribute('aria-current', 'page');
+        else item.removeAttribute('aria-current');
+      });
       document.querySelectorAll('[data-page]').forEach(page => page.classList.toggle('active', page.dataset.page === activeView));
       const titles = { dashboard: 'Build your day', planner: 'Smart planner', growth: 'Your growth path', profile: 'Character & shop', focus: 'Focus space', journal: 'Journal', settings: 'Settings' };
       const heading = $('.topbar h1');
       if (heading) heading.innerHTML = `${titles[activeView]}`;
-      history.replaceState(null, '', `#${activeView}`);
+      location.hash = activeView;
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
   });
@@ -1064,23 +1029,6 @@ function bindEvents() {
     });
   });
 
-  $('#water-add').addEventListener('click', () => {
-    if (state.water >= waterTarget()) {
-      showToast('Daily water goal complete 💧');
-      return;
-    }
-
-    state.water++;
-    addXP(2);
-    if (state.water >= waterTarget() && state.waterRewardDate !== today()) {
-      state.gems += 3;
-      state.waterRewardDate = today();
-      showToast('Today\'s water goal done; you earned 3 crystals! 💎');
-    }
-    save();
-    render();
-  });
-
   $('#timer-start').addEventListener('click', toggleTimer);
   $('#timer-reset').addEventListener('click', resetTimer);
 }
@@ -1177,11 +1125,12 @@ render();
 
 // Mylo Plus — incremental feature layer (keeps existing data and workflows).
 const originalRender = render;
-const plusDefaults = { theme: 'light', waterTarget: 8 };
+const plusDefaults = { theme: 'light' };
 state.goals = Array.isArray(state.goals) ? state.goals : [];
 state.journal = state.journal && typeof state.journal === 'object' ? state.journal : {};
 if (!state.journal[state.date] && state.notes) state.journal[state.date] = state.notes;
 state.settings = { ...plusDefaults, ...(state.settings || {}) };
+delete state.settings.waterTarget;
 
 function plusEscape(value) {
   return escapeHTML(value ?? '');
@@ -1357,7 +1306,6 @@ function badgeArt(id) {
   'task-master':['#e6f1ff','#4c83c5','<rect x="54" y="30" width="72" height="86" rx="12" fill="none" stroke="currentColor" stroke-width="7"/><path d="M73 55 L82 64 L101 44 M73 83 L82 92 L101 72" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>'],
   'habit-starter':['#e8f7dc','#4b9d48','<path d="M90 112 Q48 85 69 39 Q116 39 111 80 Q108 98 90 112Z" fill="currentColor"/><path d="M90 112 Q89 77 109 56" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>'],
   'habit-master':['#e4f4dc','#438e42','<path d="M90 112 V63 M90 83 Q52 84 52 52 Q82 44 90 72 Q98 44 128 52 Q128 84 90 83Z" fill="currentColor"/><path d="M75 112 H105" stroke="currentColor" stroke-width="7" stroke-linecap="round"/>'],
-  'water-lover':['#e3f5ff','#399ac7','<path d="M90 25 Q60 68 60 86 Q60 116 90 116 Q120 116 120 86 Q120 68 90 25Z" fill="currentColor"/><path d="M76 88 Q78 103 93 104" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>'],
   'focus-master':['#fff0df','#d68a36','<circle cx="90" cy="78" r="43" fill="none" stroke="currentColor" stroke-width="8"/><path d="M90 48 V80 L111 91" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>'],
   'xp-collector':['#fff4d7','#c58b22','<path d="M96 25 L54 82 H83 L76 119 L126 61 H96Z" fill="currentColor"/>'],
   'legend':['#fce8f0','#c77a9b','<path d="M50 55 L70 69 L90 37 L110 69 L130 55 L119 112 H61Z" fill="currentColor"/><circle cx="90" cy="82" r="8" fill="#fff"/>']
@@ -1655,11 +1603,9 @@ function plusRender() {
   settingsWrap.className = 'plus-grid';
   settingsWrap.innerHTML =
     '<div class="panel plus-panel" id="plus-settings">' +
-      '<div class="plus-heading"><div><span class="eyebrow">PREFERENCES</span><h2>Appearance & goals</h2><p>Adjust the app’s look and your daily water goal.</p></div></div>' +
+      '<div class="plus-heading"><div><span class="eyebrow">PREFERENCES</span><h2>Appearance & goals</h2><p>Choose a calm look that feels right for you.</p></div></div>' +
       '<div class="settings-row"><div><strong>Dark mode</strong><small>Light or dark look for the app</small></div>' +
         '<button id="plus-theme" class="secondary-button">' + (state.settings.theme === 'dark' ? '☀ Light mode' : '☾ Dark mode') + '</button></div>' +
-      '<div class="settings-row"><div><strong>Daily water goal</strong><small>Between 1 and 24 glasses</small></div>' +
-        '<form id="plus-water-form" class="settings-inline"><input id="plus-water-target" type="number" min="1" max="24" value="' + waterTarget() + '" aria-label="Daily water goal"><button class="primary-button">Save</button></form></div>' +
     '</div>' +
     accountMarkup();
   main.querySelector('[data-page="settings"]').prepend(settingsWrap);
@@ -1668,17 +1614,6 @@ function plusRender() {
   document.getElementById('plus-theme').addEventListener('click', () => {
     state.settings.theme = state.settings.theme === 'dark' ? 'light' : 'dark';
     plusSave(); plusRender();
-  });
-  document.getElementById('plus-water-form').addEventListener('submit', e => {
-    e.preventDefault();
-    const value = Math.round(Number(document.getElementById('plus-water-target').value));
-    if (!Number.isFinite(value) || value < 1 || value > 24) {
-      showToast('Water goal must be between 1 and 24 glasses');
-      return;
-    }
-    state.settings.waterTarget = value;
-    plusSave(); plusRender();
-    showToast('Water goal saved 💧');
   });
 }
 function renderSafely() {
