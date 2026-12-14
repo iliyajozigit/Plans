@@ -1188,7 +1188,6 @@ function avatarMarkup(size, override) {
  const accessory=safe('accessory','none'), background=safe('background','blossom');
  const uid='av'+(++avatarSeq);
  const ink='#4a2f25', lipC=girl?'#c9646c':'#9e5553';
- const inset=girl?9:0;
  const facePath={
   soft:'M90 39 C65 39 48 58 49 88 L50 112 C51 139 68 157 90 158 C112 157 129 139 130 112 L131 88 C132 58 115 39 90 39Z',
   round:'M90 40 C61 40 46 62 48 94 L51 119 C55 145 71 158 90 158 C109 158 125 145 129 119 L132 94 C134 62 119 40 90 40Z',
