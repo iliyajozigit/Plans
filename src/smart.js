@@ -202,5 +202,5 @@ function mountSmartHub() {
   });
 }
 const smartObserver = new MutationObserver(() => mountSmartHub());
-smartObserver.observe(document.getElementById('app') || document.body, { childList: true, subtree: true });
+smartObserver.observe(document.getElementById('app') || document.body, { childList: true });
 mountSmartHub();
