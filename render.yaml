@@ -1,0 +1,21 @@
+# Render Blueprint: builds the site and runs the account server with a persistent disk.
+# Create it from the Render dashboard: New → Blueprint → select this repository.
+services:
+  - type: web
+    name: mylo
+    runtime: node
+    plan: starter            # persistent disks need a paid plan
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: TRUST_PROXY
+        value: "1"
+      - key: DATA_DIR
+        value: /var/data
+    disk:
+      name: mylo-data
+      mountPath: /var/data
+      sizeGB: 1
