@@ -1175,6 +1175,7 @@ const avatarChoices = {
  background:[{value:'blossom',label:'Mint',icon:'◉'},{value:'meadow',label:'Meadow',icon:'◉'},{value:'ocean',label:'Ocean',icon:'◉'},{value:'sunset',label:'Sunset',icon:'◉'},{value:'lavender',label:'Lavender',icon:'◉'}]
 };
 let avatarSeq = 0;
+let avatarPop = false;
 function avatarMarkup(size, override) {
  const p={...(state.profile||{}),...(override||{})};
  const safe=(key,fallback)=>((avatarChoices[key]||[]).some(x=>x.value===p[key])?p[key]:fallback);
@@ -1286,7 +1287,7 @@ function avatarMarkup(size, override) {
   +'<ellipse cx="90" cy="240" rx="58" ry="5.5" fill="#1e3a2a" opacity=".14"/>'
   +'<path d="'+shoulderW+'" fill="#000" opacity=".2" transform="translate(0 6)"/>'+shirtFill+shirtShade+clothes
   +'<path d="M80 146 H100 L104 178 Q90 188 76 178 Z" fill="var(--skin)"/><path d="M80 146 H100 L101 158 Q90 166 79 158Z" fill="#000" opacity=".14"/>'
-  +'<g transform="translate(90 150) scale(1.06) translate(-90 -150)">'+'<g fill="var(--hair)">'+hairBack+'</g>'
+  +'<g class="av-head" transform="translate(90 150) scale(1.06) translate(-90 -150)">'+'<g fill="var(--hair)">'+hairBack+'</g>'
   +'<g fill="var(--skin)"><ellipse cx="49" cy="105" rx="8" ry="12"/><ellipse cx="131" cy="105" rx="8" ry="12"/></g>'
   +'<path d="M52 101 Q48 105 52 110" fill="none" stroke="'+ink+'" stroke-opacity=".2" stroke-width="1.4" stroke-linecap="round"/><path d="M128 101 Q132 105 128 110" fill="none" stroke="'+ink+'" stroke-opacity=".2" stroke-width="1.4" stroke-linecap="round"/>'
   +'<path d="'+facePath+'" fill="var(--skin)"/><path d="M52 124 Q90 166 128 124 Q124 156 90 160 Q56 156 52 124Z" fill="#000" opacity=".08"/>'
@@ -1371,6 +1372,7 @@ function applyAvatarChoice(cat,val,main){
   celebrate();
  }
  p[cat]=val;
+ avatarPop=true;
  plusSave();
  render();
 }
@@ -1487,7 +1489,11 @@ function mountProfile(main) {
   render();
   showToast('Character name saved.');
  });
- root.querySelector('.look-stage-card .ml-avatar-stage')?.addEventListener('click',e=>cheer(e.currentTarget));
+ const stageEl=root.querySelector('.look-stage-card .ml-avatar-stage');
+ if(stageEl){
+  stageEl.addEventListener('click',e=>cheer(e.currentTarget));
+  if(avatarPop){stageEl.classList.add('pop');avatarPop=false;}
+ }
 }
 function plusRender() {
   const draftTask = document.getElementById('task-input')?.value ?? '';
